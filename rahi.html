@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RMSTU Student Portal</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:#0f172a;
+    color:white;
+}
+header{
+    background:#1e293b;
+    padding:20px;
+    text-align:center;
+}
+header h1{
+    margin:0;
+    color:#38bdf8;
+}
+.box{
+    max-width:400px;
+    margin:40px auto;
+    background:#1e293b;
+    padding:30px;
+    border-radius:10px;
+}
+input,button,select{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border-radius:5px;
+    border:none;
+}
+input,select{
+    background:#334155;
+    color:white;
+}
+button{
+    background:#38bdf8;
+    font-weight:bold;
+    cursor:pointer;
+}
+button:hover{
+    background:#0ea5e9;
+}
+.dashboard{
+    display:none;
+    max-width:1000px;
+    margin:40px auto;
+}
+.card{
+    background:#1e293b;
+    padding:20px;
+    border-radius:10px;
+    margin-bottom:20px;
+}
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+th,td{
+    padding:10px;
+    border-bottom:1px solid #334155;
+}
+.action-btn{
+    padding:5px 8px;
+    margin-right:5px;
+    border:none;
+    cursor:pointer;
+}
+.edit{ background:orange; }
+.delete{ background:red; }
+.logout{ background:red; }
+.link{
+    text-align:center;
+    margin-top:10px;
+    cursor:pointer;
+    color:#38bdf8;
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Rangamati Science And Technology University</h1>
+    <p>Student Result Management Portal</p>
+</header>
+
+<!-- SIGNUP -->
+<div class="box" id="signupBox">
+    <h2>Student Sign Up</h2>
+    <input type="text" id="su_user" placeholder="Username">
+    <input type="password" id="su_pass" placeholder="Password">
+    <button onclick="signup()">Sign Up</button>
+    <div class="link" onclick="showLogin()">Already have account? Login</div>
+</div>
+
+<!-- LOGIN -->
+<div class="box" id="loginBox" style="display:none;">
+    <h2>Student Login</h2>
+    <input type="text" id="li_user" placeholder="Username">
+    <input type="password" id="li_pass" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <div class="link" onclick="showSignup()">Create new account</div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="dashboard" id="dashboard">
+
+<div class="card">
+    <h2>Welcome, <span id="studentName"></span></h2>
+    <button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<div class="card">
+    <h3>Add Subject</h3>
+    <input type="text" id="subject" placeholder="Subject Name">
+    <input type="number" id="credit" placeholder="Credit">
+    <input type="number" id="semester" placeholder="Semester (1,2,3...)">
+    <select id="grade">
+        <option value="4">A (4.00)</option>
+        <option value="3.75">A-</option>
+        <option value="3.5">B+</option>
+        <option value="3">B</option>
+        <option value="2.5">C</option>
+        <option value="2">D</option>
+        <option value="0">F</option>
+    </select>
+    <button onclick="addResult()">Add</button>
+</div>
+
+<div class="card">
+    <h3>Results</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Semester</th>
+                <th>Subject</th>
+                <th>Credit</th>
+                <th>Grade</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="resultTable"></tbody>
+    </table>
+
+    <h3>Semester CGPA</h3>
+    <div id="semesterCGPA"></div>
+
+    <h2>Overall CGPA: <span id="overallCGPA">0.00</span></h2>
+</div>
+
+</div>
+
+<script>
+
+function showLogin(){ signupBox.style.display="none"; loginBox.style.display="block"; }
+function showSignup(){ loginBox.style.display="none"; signupBox.style.display="block"; }
+
+function signup(){
+    let user=su_user.value, pass=su_pass.value;
+    if(!user||!pass) return alert("Fill all fields");
+    let users=JSON.parse(localStorage.getItem("users"))||{};
+    if(users[user]) return alert("User exists");
+    users[user]={password:pass,results:[]};
+    localStorage.setItem("users",JSON.stringify(users));
+    alert("Account created!");
+    showLogin();
+}
+
+function login(){
+    let user=li_user.value, pass=li_pass.value;
+    let users=JSON.parse(localStorage.getItem("users"))||{};
+    if(users[user]&&users[user].password===pass){
+        localStorage.setItem("currentUser",user);
+        showDashboard();
+    } else alert("Invalid login");
+}
+
+function logout(){ localStorage.removeItem("currentUser"); location.reload(); }
+
+function showDashboard(){
+    signupBox.style.display="none";
+    loginBox.style.display="none";
+    dashboard.style.display="block";
+    studentName.innerText=localStorage.getItem("currentUser");
+    loadResults();
+}
+
+function addResult(){
+    let subject=subject.value;
+    let credit=parseFloat(document.getElementById("credit").value);
+    let semester=parseInt(document.getElementById("semester").value);
+    let grade=parseFloat(document.getElementById("grade").value);
+
+    if(!subject||!credit||!semester) return alert("Fill all fields");
+
+    let users=JSON.parse(localStorage.getItem("users"));
+    let user=localStorage.getItem("currentUser");
+    users[user].results.push({subject,credit,semester,grade});
+    localStorage.setItem("users",JSON.stringify(users));
+    loadResults();
+}
+
+function deleteResult(index){
+    let users=JSON.parse(localStorage.getItem("users"));
+    let user=localStorage.getItem("currentUser");
+    users[user].results.splice(index,1);
+    localStorage.setItem("users",JSON.stringify(users));
+    loadResults();
+}
+
+function editResult(index){
+    let users=JSON.parse(localStorage.getItem("users"));
+    let user=localStorage.getItem("currentUser");
+    let r=users[user].results[index];
+
+    let newGrade=prompt("Enter new grade point:",r.grade);
+    if(newGrade!==null){
+        users[user].results[index].grade=parseFloat(newGrade);
+        localStorage.setItem("users",JSON.stringify(users));
+        loadResults();
+    }
+}
+
+function loadResults(){
+    let users=JSON.parse(localStorage.getItem("users"));
+    let user=localStorage.getItem("currentUser");
+    let results=users[user].results;
+
+    resultTable.innerHTML="";
+    let totalPoints=0,totalCredits=0;
+    let semesterData={};
+
+    results.forEach((r,i)=>{
+        resultTable.innerHTML+=`
+        <tr>
+            <td>${r.semester}</td>
+            <td>${r.subject}</td>
+            <td>${r.credit}</td>
+            <td>${r.grade}</td>
+            <td>
+                <button class="action-btn edit" onclick="editResult(${i})">Edit</button>
+                <button class="action-btn delete" onclick="deleteResult(${i})">Delete</button>
+            </td>
+        </tr>`;
+
+        totalPoints+=r.credit*r.grade;
+        totalCredits+=r.credit;
+
+        if(!semesterData[r.semester])
+            semesterData[r.semester]={points:0,credits:0};
+
+        semesterData[r.semester].points+=r.credit*r.grade;
+        semesterData[r.semester].credits+=r.credit;
+    });
+
+    overallCGPA.innerText= totalCredits? (totalPoints/totalCredits).toFixed(2):"0.00";
+
+    semesterCGPA.innerHTML="";
+    for(let sem in semesterData){
+        let cg=(semesterData[sem].points/semesterData[sem].credits).toFixed(2);
+        semesterCGPA.innerHTML+=`Semester ${sem}: ${cg}<br>`;
+    }
+}
+
+if(localStorage.getItem("currentUser")) showDashboard();
+
+</script>
+
+</body>
+</html>
